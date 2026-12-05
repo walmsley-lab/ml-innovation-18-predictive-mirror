@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import jax
 import jax.numpy as jnp
@@ -9,7 +10,7 @@ import numpy as np
 
 from src import geometry_automata as world
 from src import geometry_perceiver as model
-from experiments.geometry_automata import run
+from experiments import geometry_automata as campaign
 
 
 class GeometryAutomataTests(unittest.TestCase):
@@ -79,9 +80,18 @@ class GeometryAutomataTests(unittest.TestCase):
                                                  for k in transformed)))
         np.testing.assert_allclose(forecast, issued[:, perm], atol=1e-6)
 
+    def test_shifted_action_control_only_receives_past_actions(self):
+        sample = world.episode(82, steps=8, nodes=13)
+        params = model.init(jax.random.PRNGKey(1), 8)
+        with patch.object(model, "predict", wraps=model.predict) as predict:
+            campaign.test_score(params, sample, True, "shifted_actions")
+        actual_force = np.asarray(predict.call_args.args[3])
+        np.testing.assert_array_equal(actual_force[:3], 0)
+        np.testing.assert_array_equal(actual_force[3:], sample["forces"][:-3])
+
     def test_smoke_training_and_causal_stress(self):
         with tempfile.TemporaryDirectory() as folder:
-            result = run(folder, seeds=(11,), steps=2, channels=8)
+            result = campaign.run(folder, seeds=(11,), steps=2, channels=8)
             self.assertEqual(result["seeds"], [11])
             arms = result["reports"][0]["arms"]
             self.assertEqual(set(arms), {"messages", "no_messages"})

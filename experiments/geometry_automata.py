@@ -36,7 +36,8 @@ def test_score(params, sample, use_messages, stress="normal"):
     force = np.array(sample["forces"], copy=True)
     graph = np.array(sample["adjacency"], copy=True)
     if stress == "shifted_actions":
-        force = np.roll(force, 3, axis=0)
+        force[3:] = force[:-3].copy()
+        force[:3] = 0
     elif stress == "cut_graph":
         graph[:] = 0.
     elif stress == "no_sensors":
@@ -136,7 +137,7 @@ def run(out="runs/geometry-automata", seeds=(11, 23, 41),
                                                     jax.tree.leaves(best)))}
         reports.append({"seed": int(seed), "arms": arms})
     result = {
-        "experiment": "arbitrary_geometry_to_local_perception_v1",
+        "experiment": "arbitrary_geometry_to_local_perception_v2",
         "seeds": list(map(int, seeds)), "steps": steps, "channels": channels,
         "medium": medium,
         "train_seed_range": [31000, 31029], "validation_seed_range": [61000, 61005],

@@ -31,10 +31,10 @@ predictions. Longer *unseen compositions* are reserved for testing.
 This is a deliberately tiny compositional action grammar, **not** natural
 language. The simulator's true interpreted value is never a model input.
 
-Train two equal-capacity arms: properly aligned channels and a negative
-control whose tactile/vibration inputs are temporally shuffled within each
-training episode. Both use identical initial weights, update counts and
-sampled minibatch IDs.
+Train two equal-capacity arms with identical initial weights, update counts
+and sampled minibatch IDs. The negative control delays touch and vibration
+by one to three steps per episode. The modality masks mark the initial
+steps unavailable until those delayed readings arrive.
 
 ## Run locally
 
@@ -60,9 +60,9 @@ locally at `runs/embodied-causal*/metrics.json` and per-seed NPZ files.
 ## What the experiment actually measures
 
 The run uses separate train (31k/32k), validation (61k/62k), and test
-(91k-96k) episode-seed ranges. Tests include familiar spring motion, new
-stiffness, unseen arithmetic compositions, sighted palpation, and blind
-palpation. For touch, it reports:
+(91k–96k) episode-seed ranges, capped at 1,000 episodes per range. Tests
+include familiar spring motion, new stiffness, unseen arithmetic
+compositions, sighted palpation, and blind palpation. For touch, it reports:
 
 - **Next-contact prediction** on the upcoming motor action, even with no
   visual input.
@@ -74,7 +74,7 @@ palpation. For touch, it reports:
 - **Command generalization**: learned AST interpretation error on new
   compositions and the sensor forecasts those commands cause.
 
-Report paired-seed performance relative to the shuffled control and prior;
+Report paired-seed performance relative to the delayed control and prior;
 do not promote a mechanism for merely producing plausible contour images.
 An average-shape prior may be difficult to beat, and the low-capacity model
 may ignore touch entirely. That outcome is scientific evidence too.

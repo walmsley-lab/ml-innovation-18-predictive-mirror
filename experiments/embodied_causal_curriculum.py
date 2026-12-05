@@ -25,7 +25,7 @@ TENSOR_KEYS = ("observed", "tree", "axes", "stage", "target",
 
 
 def prepare(data, ids, rng, mode, training=True, stress="available"):
-    """Make one causal batch; time-shifted sensory input is a negative control."""
+    """Make a causal batch, with past-only tactile lags for the negative control."""
     if mode not in ARMS or stress not in STRESSES:
         raise ValueError("Unknown mode or sensor stress")
     values = {key: np.array(data[key][ids], copy=True) for key in TENSOR_KEYS}
@@ -40,9 +40,11 @@ def prepare(data, ids, rng, mode, training=True, stress="available"):
     if (mode == "desynchronized_touch" and training) or \
             stress == "touch_time_shifted":
         for row in range(b):
-            shift = int(rng.integers(1, timesteps))
-            values["observed"][row, :, visual+2:] = np.roll(
-                values["observed"][row, :, visual+2:], shift, axis=0)
+            lag = int(rng.integers(1, min(4, timesteps)))
+            tactile = values["observed"][row, :, visual+2:]
+            tactile[lag:] = tactile[:-lag].copy()
+            tactile[:lag] = 0
+            mask[row, :lag, 2:] = 0
     if stress == "no_touch":
         mask[..., 2] = 0.
     elif stress == "no_proprio":
@@ -109,6 +111,7 @@ def run(out="runs/embodied-causal", seeds=(11, 23, 41),
     if (not seeds or len(seeds) != len(set(seeds)) or
             min(spring_steps, touch_steps, batch_size, train_count,
                 val_count, test_count) < 1 or
+            max(train_count, val_count, test_count) > 1000 or
             steps_per_episode < 4 or size < 8 or width < 4):
         raise ValueError("Invalid curriculum budget")
     folder = Path(out)
@@ -214,7 +217,7 @@ def run(out="runs/embodied-causal", seeds=(11, 23, 41),
                              "test": datasets}
         results.append({"seed": int(seed), "arms": reports})
     document = {
-        "protocol": "embodied-arithmetic-and-active-touch-v1",
+        "protocol": "embodied-arithmetic-and-active-touch-v2",
         "seeds": list(map(int, seeds)), "stage_1_spring_updates": spring_steps,
         "stage_2_mixed_updates": touch_steps,
         "sequence_length": steps_per_episode, "size": size, "width": width,
@@ -226,8 +229,8 @@ def run(out="runs/embodied-causal", seeds=(11, 23, 41),
         "validation_seed_roots": [61000, 62000],
         "test_seed_roots": list(range(91000, 96001, 1000)),
         "controls": "Matched initializations, minibatch draws and update budgets; "
-                    "one arm destroys within-episode temporal alignment of tactile "
-                    "and vibration inputs, with supervision unchanged.",
+                    "one arm delays tactile and vibration inputs by one to three steps "
+                    "and masks their unavailable prefix, with supervision unchanged.",
         "evaluation": "Future observation and contour labels are never inputs. "
                       "Blind-touch reconstruction is scored on unprobed pixels "
                       "against a train-set mean-shape prior.",

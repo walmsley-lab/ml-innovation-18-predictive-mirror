@@ -43,8 +43,21 @@ class EmbodiedCausalTests(unittest.TestCase):
                                   "touch_time_shifted")
         self.assertFalse(np.any(untouched[4][..., 0]))
         np.testing.assert_equal(untouched[5], shifted[5])
-        self.assertFalse(np.array_equal(untouched[0][..., -2:],
-                                        shifted[0][..., -2:]))
+        for row, lag in enumerate(np.random.default_rng(4).integers(1, 4, size=4)):
+            np.testing.assert_array_equal(shifted[0][row, :lag, -2:], 0)
+            np.testing.assert_array_equal(shifted[4][row, :lag, 2:], 0)
+            np.testing.assert_array_equal(shifted[0][row, lag:, -2:],
+                                          untouched[0][row, :-lag, -2:])
+        changed = dict(data, observed=data["observed"].copy())
+        changed["observed"][:, 4:, -2:] += 10
+        for mode, training, stress in (
+                ("paired", False, "touch_time_shifted"),
+                ("desynchronized_touch", True, "available")):
+            original = campaign.prepare(data, np.arange(4), np.random.default_rng(4),
+                                        mode, training, stress)
+            perturbed = campaign.prepare(changed, np.arange(4), np.random.default_rng(4),
+                                         mode, training, stress)
+            np.testing.assert_array_equal(original[0][:, :4], perturbed[0][:, :4])
 
     def test_learned_grammar_and_recurrent_shapes(self):
         data = world.dataset(200, 2, "touch", steps=6, size=8, blind="yes")

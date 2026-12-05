@@ -1,5 +1,5 @@
 {
-  "status": "fresh local smoke run; validates execution, not efficacy or a general causal-mechanism claim",
+  "status": "Historical v1 smoke run with circular shifts that could expose future tactile samples. These measurements precede the v2 causal delay control.",
   "source_commit": "83baf7e3c968dc841e655a57927309428f65e04d",
   "command": "source .venv-jax-gpu/bin/activate && python -m experiments.embodied_causal_curriculum --seeds 11 --spring-steps 10 --touch-steps 20 --train-count 12 --val-count 4 --test-count 4 --out runs/embodied-causal-smoke",
   "environment_note": "The GPU-enabled JAX environment reported CUDA_ERROR_NO_DEVICE and completed on CPU. This is not GPU validation.",

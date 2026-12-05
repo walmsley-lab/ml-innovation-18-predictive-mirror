@@ -40,8 +40,9 @@ and observation budgets. Training includes irregular connected meshes,
 branching trees, and rings with 10/13/16 sites.
 
 Hold out **19/21/23-site graphs** and whole episodes. For each, report sensor
-MSE against persistence, then perturb the causal channels: misalign motor
-commands, remove sensory observations, or cut all message links. These are
+MSE against persistence, then perturb the causal channels: delay motor
+commands by three steps with zero drive at the start, remove sensory
+observations, or cut all message links. These are
 diagnostic interventions on the learner, not independent evidence that its
 internal representation corresponds to physical cause.
 
